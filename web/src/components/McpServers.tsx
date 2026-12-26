@@ -406,8 +406,8 @@ export function McpServers({ readOnly = false }: { readOnly?: boolean } = {}) {
         {/* No heading: the page title already names it. */}
         <p className={`${SECTION_DESCRIPTION} mb-2.5`}>
           Servers AoE found for <span className="font-mono">{agent}</span>, with provenance. Codex loads its own servers
-          itself, so a listed one may be missing in a session that uses another config. Values are redacted; only env and
-          header names are shown.
+          itself, so a listed one may be missing in a session that uses another config. Values are redacted; only env
+          and header names are shown.
         </p>
 
         {[notice, toggles.notice].map(
