@@ -97,6 +97,8 @@ aoe mcp list --agent gemini  # for a specific agent
 aoe mcp list --json
 ```
 
+The list is the servers AoE found, not a promise that each is available in a Session: a server from Codex's own config is loaded by Codex itself, so a listed one can be missing when the Session uses another Codex config (see [Layers and precedence](#layers-and-precedence)).
+
 Each row shows the server name, transport, its winning provenance (`agent-native:claude`, `global`, `profile:<name>`, `project-local`), and which layers it shadowed.
 
 `aoe mcp list` prints the same merged set, plus conflicts and servers kept after removal. Each row also carries its toggle state, and switched-off servers, plugin-served servers and stored keys matching no server get sections of their own; see [Switching servers on and off](#switching-servers-on-and-off).
