@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Maximize2, Minimize2, PanelBottom, PanelRight, Plus, X, type LucideIcon } from "lucide-react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, horizontalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
@@ -216,6 +216,8 @@ export function Dock({
   const layoutRef = useRef({ width: 0, ends: new Map<HTMLElement, string>() });
   /** A key press turns a mouse-focused tab `:focus-visible`, so how it got focus is recorded on arrival. */
   const focusedByKeyboardRef = useRef(false);
+  /** The button of the tab holding keyboard focus, watched like the active one. */
+  const [focusedButton, setFocusedButton] = useState<HTMLElement | null>(null);
 
   const registerTabEl = useCallback((id: string, el: HTMLDivElement | null) => {
     if (el) {
@@ -281,8 +283,9 @@ export function Dock({
     const observer = new ResizeObserver(alignActiveTab);
     observer.observe(strip);
     if (button) observer.observe(button);
+    if (focusedButton) observer.observe(focusedButton);
     return () => observer.disconnect();
-  }, [activeId, alignActiveTab]);
+  }, [activeId, alignActiveTab, focusedButton]);
 
   if (tabs.length === 0) return null;
   const target: DockLocation = location === "right" ? "bottom" : "right";
@@ -319,7 +322,10 @@ export function Dock({
           ref={stripRef}
           onFocus={(e) => {
             focusedByKeyboardRef.current = e.target.matches(":focus-visible");
+            const tab = focusedByKeyboardRef.current ? e.target.parentElement : null;
+            setFocusedButton(tab?.querySelector<HTMLElement>("[role=tab]") ?? null);
           }}
+          onBlur={() => setFocusedButton(null)}
           className="flex items-stretch min-w-0 overflow-x-auto"
         >
           <SortableContext items={tabs} strategy={horizontalListSortingStrategy}>

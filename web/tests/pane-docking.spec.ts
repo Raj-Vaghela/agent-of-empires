@@ -513,4 +513,41 @@ test.describe("Dockable pane system", () => {
     });
     await expect(expectCloseInStrip).toPass({ timeout: 5000 });
   });
+
+  test("a font change keeps a short inactive tab's keyboard-focused close button in view", async ({ page }) => {
+    const title = "very-long-session-title-that-overflows";
+    await page.addInitScript(() => localStorage.setItem("aoe-sidebar-width", "480"));
+    await openSession(page);
+    await mockSessionsList(page, () => [{ id: SESSION, title }]);
+    await page.goto(`/session/${SESSION}`);
+    await terminalBelowDiff(page);
+    await page.getByLabel("Move diff to bottom dock").click();
+    await page.getByLabel(`Move ${title} · 1 to bottom dock`).click();
+    await openFromPaneMenu(page, "files");
+    await dragTab(page, "files", await tabCenter(page, "diff"), async () => {
+      const zone = (await page.getByTestId("pane-split-bottom-0-after").boundingBox())!;
+      await page.mouse.move(zone.x + zone.width / 2, zone.y + zone.height / 2, { steps: 6 });
+    });
+    await expect.poll(() => dockTabOrder(page, "bottom")).toEqual(["diff", "terminal:pinch-test:0", "files"]);
+    const strip = page.locator('[data-pane-dock="bottom"][data-pane-group="0"] [role="tablist"] > div').first();
+    const active = page.getByTestId("pane-tab-terminal:pinch-test:0");
+    await expect(active).toHaveAttribute("aria-selected", "true");
+    const diffClose = page.getByLabel("Close Diff");
+    await page.getByTestId("pane-tab-diff").focus();
+    await page.keyboard.press("Tab");
+    await expect(diffClose).toBeFocused();
+    await page.setViewportSize({ width: 790, height: 720 });
+    await expect.poll(() => strip.evaluate((el) => el.clientWidth)).toBeLessThan(88);
+    await expect(() => expectWithinStrip(strip, diffClose)).toPass({ timeout: 5000 });
+
+    const widths = () => Promise.all([strip, active].map((l) => l.evaluate((el) => el.clientWidth)));
+    const before = await widths();
+    await page.evaluate(async () => {
+      await document.fonts.load('12px "JetBrains Mono"');
+      document.documentElement.style.setProperty("--aoe-app-font", '"JetBrains Mono"');
+    });
+    // Neither the strip nor the active tab's button resizes: only the focused tab's close button moves.
+    expect(await widths()).toEqual(before);
+    await expect(() => expectWithinStrip(strip, diffClose)).toPass({ timeout: 5000 });
+  });
 });
